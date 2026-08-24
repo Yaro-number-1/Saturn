@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Saturn's Space Companion</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #0b0f19;
+            color: #ffffff;
+        }
+
+        /* iPhone App Container */
+        .app-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 430px;
+            max-height: 932px;
+            margin: 0 auto;
+            background: radial-gradient(circle at center, #1b2735 0%, #090a0f 100%);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 0 40px rgba(0,0,0,0.8);
+        }
+
+        /* Starry Space Background Canvas */
+        #space-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* UI Header / Dashboard */
+        .header-ui {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 50px 20px 20px 20px;
+            background: linear-gradient(to bottom, rgba(9,10,15,0.8), transparent);
+        }
+
+        .status-badge {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #4cd964;
+            box-shadow: 0 0 8px #4cd964;
+        }
+
+        .status-dot.sleeping {
+            background-color: #5ac8fa;
+            box-shadow: 0 0 8px #5ac8fa;
+        }
+
+        .timer-display {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        /* Interactive Play Area */
+        .play-area {
+            position: relative;
+            flex: 1;
+            z-index: 5;
+            touch-action: none;
+        }
+
+        /* Saturn Character Styling */
+        #saturn-character {
+            position: absolute;
+            width: 160px;
+            height: 160px;
+            cursor: pointer;
+            transform: translate(-50%, -50%);
+            will-change: transform, left, top;
+            transition: filter 0.3s ease;
+        }
+
+        .saturn-body-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Rings */
+        .saturn-rings {
+            position: absolute;
+            width: 200px;
+            height: 70px;
+            border: 6px solid rgba(255, 204, 102, 0.7);
+            border-radius: 50%;
+            transform: rotate(-20deg);
+            box-shadow: 0 0 15px rgba(255, 204, 102, 0.4);
+            pointer-events: none;
+            transition: transform 0.3s ease;
+        }
+
+        /* Planet Sphere */
+        .saturn-sphere {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            background: radial-gradient(circle at 35% 35%, #ff9500, #ff3b30);
+            border-radius: 50%;
+            box-shadow: inset -12px -12px 25px rgba(0,0,0,0.5), 0 8px 25px rgba(255, 59, 48, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Face & Expressions */
+        .saturn-face {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .eye {
+            width: 10px;
+            height: 12px;
+            background: #111;
+            border-radius: 50%;
+            position: relative;
+            transition: transform 0.2s ease;
+        }
+
+        .eye::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 3px;
+            height: 3px;
+            background: #fff;
+            border-radius: 50%;
+        }
+
+        .mouth {
+            position: absolute;
+            bottom: 2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 14px;
+            height: 8px;
+            border-bottom: 3px solid #111;
+            border-radius: 0 0 10px 10px;
+            transition: all 0.2s ease;
+        }
+
+        /* Hands */
+        .hand {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            background: #ff9500;
+            border: 3px solid #d97706;
+            border-radius: 50%;
+            top: 45px;
+            transition: transform 0.3s ease;
+        }
+        .hand.left { left: -5px; }
+        .hand.right { right: -5px; }
+
+        /* Floating Zzz Animation */
+        .zzz-container {
+            position: absolute;
+            top: -40px;
+            right: 10px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .zzz {
+            font-size: 18px;
+            font-weight: 900;
+            color: #5ac8fa;
+            opacity: 0;
+            animation: floatZzz 2s infinite ease-in-out;
+            text-shadow: 0 0 8px rgba(90, 200, 250, 0.8);
+        }
+        .zzz:nth-child(2) { animation-delay: 0.6s; font-size: 22px; }
+        .zzz:nth-child(3) { animation-delay: 1.2s; font-size: 26px; }
+
+        @keyframes floatZzz {
+            0% { transform: translateY(0) translateX(0) scale(0.8); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(-35px) translateX(15px) scale(1.2); opacity: 0; }
+        }
+
+        /* Micro-Animation Classes */
+        /* 1. Wink */
+        .anim-wink .eye.left {
+            transform: scaleY(0.1);
+        }
+
+        /* 2. Cheer */
+        .anim-cheer .hand.left {
+            transform: translateY(-25px) rotate(-30deg) scale(1.1);
+        }
+        .anim-cheer .hand.right {
+            transform: translateY(-25px) rotate(30deg) scale(1.1);
+        }
+        .anim-cheer .mouth {
+            width: 16px;
+            height: 12px;
+            background: #111;
+            border-radius: 50%;
+            border-bottom: none;
+        }
+
+        /* 3. Spin Upside Down */
+        .anim-spin {
+            animation: spinSequence 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        @keyframes spinSequence {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            50% { transform: translate(-50%, -50%) rotate(180deg) scale(1.1); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        /* 4. Eating Reaction */
+        .anim-eat .mouth {
+            width: 18px;
+            height: 14px;
+            background: #111;
+            border-radius: 50%;
+            border-bottom: none;
+            animation: munch 0.25s ease infinite alternate;
+        }
+        @keyframes munch {
+            0% { transform: translateX(-50%) scale(0.8); }
+            100% { transform: translateX(-50%) scale(1.2); }
+        }
+
+        /* 5. Sleep State */
+        .sleeping-state .saturn-sphere {
+            background: radial-gradient(circle at 35% 35%, #4a5568, #1a202c);
+            box-shadow: inset -12px -12px 25px rgba(0,0,0,0.7), 0 8px 25px rgba(90, 200, 250, 0.2);
+        }
+        .sleeping-state .eye {
+            transform: scaleY(0.1);
+        }
+        .sleeping-state .mouth {
+            width: 10px;
+            height: 4px;
+            border-radius: 50%;
+            border-bottom: 2px solid #111;
+        }
+        .sleeping-state .zzz-container {
+            display: flex;
+        }
+
+        /* Control Panel / Actions Footer */
+        .footer-controls {
+            position: relative;
+            z-index: 10;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            padding: 20px;
+            background: linear-gradient(to top, rgba(9,10,15,0.9), transparent);
+        }
+
+        .action-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 12px 0;
+            border-radius: 14px;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            transition: all 0.2s ease;
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .action-icon {
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Space Background Starfield & Comets -->
+        <canvas id="space-canvas"></canvas>
+
+        <!-- Header Status & Timer -->
+        <div class="header-ui">
+            <div class="status-badge">
+                <span class="status-dot" id="status-dot"></span>
+                <span id="status-text">Saturn is Awake</span>
+            </div>
+            <div class="timer-display" id="timer-display">02:59:59</div>
+        </div>
+
+        <!-- Touch Interactive Play Area -->
+        <div class="play-area" id="play-area">
+            <div id="saturn-character">
+                <div class="saturn-body-wrapper">
+                    <div class="zzz-container">
+                        <div class="zzz">Z</div>
+                        <div class="zzz">Z</div>
+                        <div class="zzz">Z</div>
+                    </div>
+                    <div class="saturn-rings"></div>
+                    <div class="saturn-sphere">
+                        <div class="hand left"></div>
+                        <div class="hand right"></div>
+                        <div class="saturn-face">
+                            <div class="eye left"></div>
+                            <div class="eye right"></div>
+                            <div class="mouth"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Control Bar -->
+        <div class="footer-controls">
+            <button class="action-btn" onclick="triggerAction('feed')">
+                <span class="action-icon">🍎</span>
+                Feed
+            </button>
+            <button class="action-btn" onclick="triggerAction('wink')">
+                <span class="action-icon">😉</span>
+                Wink
+            </button>
+            <button class="action-btn" onclick="triggerAction('cheer')">
+                <span class="action-icon">✨</span>
+                Cheer
+            </button>
+            <button class="action-btn" onclick="triggerAction('spin')">
+                <span class="action-icon">🔄</span>
+                Spin
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. Space Canvas Animation (Stars & Comets) ---
+        const canvas = document.getElementById('space-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const stars = Array.from({ length: 60 }, () => ({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            radius: Math.random() * 1.5 + 0.5,
+            alpha: Math.random(),
+            speed: Math.random() * 0.02 + 0.005
+        }));
+
+        const comets = Array.from({ length: 2 }, () => ({
+            x: Math.random() * canvas.width,
+            y: Math.random() * (canvas.height / 2),
+            length: Math.random() * 80 + 40,
+            speed: Math.random() * 3 + 2,
+            angle: Math.PI / 4,
+            opacity: Math.random() * 0.5 + 0.2
+        }));
+
+        function animateSpace() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Stars
+            stars.forEach(star => {
+                star.alpha += star.speed;
+                if (star.alpha > 1 || star.alpha < 0) star.speed = -star.speed;
+                ctx.fillStyle = `rgba(255, 255, 255, ${Math.abs(star.alpha)})`;
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Draw Comets
+            comets.forEach(comet => {
+                comet.x += comet.speed;
+                comet.y += comet.speed;
+                if (comet.x > canvas.width + 100 || comet.y > canvas.height + 100) {
+                    comet.x = -100;
+                    comet.y = Math.random() * -100;
+                }
+                const gradient = ctx.createLinearGradient(
+                    comet.x, comet.y,
+                    comet.x - Math.cos(comet.angle) * comet.length,
+                    comet.y - Math.sin(comet.angle) * comet.length
+                );
+                gradient.addColorStop(0, `rgba(255, 255, 255, ${comet.opacity})`);
+                gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+                ctx.strokeStyle = gradient;
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(comet.x, comet.y);
+                ctx.lineTo(comet.x - Math.cos(comet.angle) * comet.length, comet.y - Math.sin(comet.angle) * comet.length);
+                ctx.stroke();
+            });
+
+            requestAnimationFrame(animateSpace);
+        }
+        animateSpace();
+
+
+        // --- 2. Character Position & Smooth Touch / Drag Handling ---
+        const saturn = document.getElementById('saturn-character');
+        const playArea = document.getElementById('play-area');
+
+        // Initial Center Positioning
+        let posX = window.innerWidth / 2;
+        let posY = (window.innerHeight - 150) / 2;
+        let isDragging = false;
+        let startX, startY;
+
+        function updatePosition() {
+            saturn.style.left = `${posX}px`;
+            saturn.style.top = `${posY}px`;
+        }
+        updatePosition();
+
+        function pointerDown(e) {
+            isDragging = true;
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            startX = clientX - posX;
+            startY = clientY - posY;
+           
+            // Tap interaction when clicked/touched directly without moving much
+            if (!isSleeping) {
+                triggerAction('feed');
+            } else {
+                triggerAction('sleepy-tap');
+            }
+        }
+
+        function pointerMove(e) {
+            if (!isDragging) return;
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+           
+            // Constrain within play area bounds
+            posX = clientX - startX;
+            posY = clientY - startY;
+
+            const boundRect = playArea.getBoundingClientRect();
+            posX = Math.max(80, Math.min(boundRect.width - 80, posX));
+            posY = Math.max(80, Math.min(boundRect.height - 80, posY));
+
+            updatePosition();
+        }
+
+        function pointerUp() {
+            isDragging = false;
+        }
+
+        saturn.addEventListener('mousedown', pointerDown);
+        window.addEventListener('mousemove', pointerMove);
+        window.addEventListener('mouseup', pointerUp);
+
+        saturn.addEventListener('touchstart', pointerDown, { passive: true });
+        window.addEventListener('touchmove', pointerMove, { passive: true });
+        window.addEventListener('touchend', pointerUp);
+
+
+        // --- 3. Interactive Animations & Micro-Behaviors ---
+        let isAnimating = false;
+
+        function clearAnimations() {
+            saturn.classList.remove('anim-wink', 'anim-cheer', 'anim-spin', 'anim-eat');
+        }
+
+        function triggerAction(action) {
+            if (isAnimating) return;
+            isAnimating = true;
+            clearAnimations();
+
+            if (isSleeping && action !== 'sleepy-tap') {
+                // Gentle hint when trying to play while sleeping
+                saturn.style.transform = 'translate(-50%, -50%) scale(0.95)';
+                setTimeout(() => saturn.style.transform = 'translate(-50%, -50%) scale(1)', 200);
+                isAnimating = false;
+                return;
+            }
+
+            switch(action) {
+                case 'feed':
+                case 'sleepy-tap':
+                    saturn.classList.add('anim-eat');
+                    break;
+                case 'wink':
+                    saturn.classList.add('anim-wink');
+                    break;
+                case 'cheer':
+                    saturn.classList.add('anim-cheer');
+                    break;
+                case 'spin':
+                    saturn.classList.add('anim-spin');
+                    break;
+            }
+
+            const duration = action === 'spin' ? 800 : 600;
+            setTimeout(() => {
+                clearAnimations();
+                isAnimating = false;
+            }, duration);
+        }
+
+
+        // --- 4. Timer & Sleep Mechanics (3 Hours Awake / 10 Minutes Asleep) ---
+        // Specifications: 3 hours active (10800 seconds), 10 minutes sleep (600 seconds)
+        const AWAKE_DURATION = 3 * 60 * 60;
+        const SLEEP_DURATION = 10 * 60;
+
+        let timeLeft = AWAKE_DURATION;
+        let isSleeping = false;
+
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+        const timerDisplay = document.getElementById('timer-display');
+
+        function formatTime(seconds) {
+            const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
+            const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function updateTimer() {
+            timeLeft--;
+
+            if (timeLeft <= 0) {
+                toggleSleepState();
+            }
+
+            timerDisplay.textContent = formatTime(timeLeft);
+        }
+
+        function toggleSleepState() {
+            isSleeping = !isSleeping;
+            if (isSleeping) {
+                timeLeft = SLEEP_DURATION;
+                saturn.classList.add('sleeping-state');
+                statusDot.classList.add('sleeping');
+                statusText.textContent = "Saturn is Sleeping";
+            } else {
+                timeLeft = AWAKE_DURATION;
+                saturn.classList.remove('sleeping-state');
+                statusDot.classList.remove('sleeping');
+                statusText.textContent = "Saturn is Awake";
+                triggerAction('cheer'); // Waking up stretch/cheer
+            }
+        }
+
+        // Run countdown every second
+        setInterval(updateTimer, 1000);
+        timerDisplay.textContent = formatTime(timeLeft);
+    </script>
+</body>
+</html>
